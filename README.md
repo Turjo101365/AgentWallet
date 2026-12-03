@@ -18,7 +18,7 @@
   <img src="docs/screens/overview.webp" width="1200" alt="Evidence page: &quot;The AI plans. The owner authorizes. The contract enforces.&quot; with the public contract state">
 </p>
 
-**Contents:** [In 30 seconds](#in-30-seconds) · [How it works](#how-it-works) · [Limitations](#limitations) · [Team](#team) · [Full technical documentation](#full-technical-documentation)
+**Contents:** [In 30 seconds](#in-30-seconds) · [How it works](#how-it-works) · [Screenshots](#screenshots) · [Limitations](#limitations) · [Team](#team) · [Full technical documentation](#full-technical-documentation)
 
 ## In 30 seconds
 
@@ -37,6 +37,19 @@ flowchart LR
   D --> E["Contract enforces<br/>caps · allowlist · counters"]
   E --> F["Receipt verified<br/>indexer + audit chain"]
 ```
+
+## Screenshots
+
+Every page, one picture each. Captured from the live site in explore mode (demo wallet, Sepolia testnet, read-only).
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/entry.webp" alt="Entry: choose how to explore"><br><sub><b>Entry: choose how to explore</b></sub></td><td width="50%" valign="top"><img src="docs/screens/pages/evidence.webp" alt="Public evidence"><br><sub><b>Public evidence</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/receipts.webp" alt="On-chain receipts"><br><sub><b>On-chain receipts</b></sub></td><td width="50%" valign="top"><img src="docs/screens/pages/evidence-ai.webp" alt="AI &amp; risk analysis"><br><sub><b>AI &amp; risk analysis</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/guide.webp" alt="Judge guide"><br><sub><b>Judge guide</b></sub></td><td width="50%" valign="top"><img src="docs/screens/pages/treasury.webp" alt="Treasury"><br><sub><b>Treasury</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/security.webp" alt="Security controls"><br><sub><b>Security controls</b></sub></td><td width="50%" valign="top"><img src="docs/screens/pages/home.webp" alt="Home (explore mode)"><br><sub><b>Home (explore mode)</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/assistant.webp" alt="AI assistant"><br><sub><b>AI assistant</b></sub></td><td width="50%" valign="top"><img src="docs/screens/pages/payments.webp" alt="Payments"><br><sub><b>Payments</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/pages/automations.webp" alt="Automations"><br><sub><b>Automations</b></sub></td></tr>
+</table>
 
 ## Limitations
 
