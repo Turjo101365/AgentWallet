@@ -1,3 +1,67 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.svg">
+  <img alt="RELAY · AgentWallet: Finance on autopilot — inside limits you signed." src="docs/brand/banner-light.svg" width="100%">
+</picture>
+
+**An AI treasury agent that can plan and pay, but only inside limits the owner signed and a smart contract enforces.** Built for the 2026 Shenzhen International FinTechathon, Topic F: Agent Wallet. You ask in plain language, the AI drafts, deterministic code checks every number, you sign once, and the contract checks it all again before money moves.
+
+![Shenzhen FinTechathon: 2026 · Topic F](https://img.shields.io/badge/Shenzhen%20FinTechathon-2026%20·%20Topic%20F-0EA5E9) ![Ethereum: Sepolia](https://img.shields.io/badge/Ethereum-Sepolia-1F1214?logo=ethereum) ![Solidity: AgentWallet v2](https://img.shields.io/badge/Solidity-AgentWallet%20v2-1F1214?logo=solidity) ![tests: 390 passing](https://img.shields.io/badge/tests-390%20passing-067647) [![licence: MIT](https://img.shields.io/badge/licence-MIT-1F1214)](LICENSE)
+
+|  |  |
+| --- | --- |
+| **Live evidence** | <https://agentwallet-judge.vercel.app/evidence> (no wallet needed) |
+| **Live app** | <https://agentwallet-judge.vercel.app/> |
+| **Contract** | [0x3C93…582F on Etherscan](https://sepolia.etherscan.io/address/0x3C9389E704331B8a12381F9ab5A68a7F3F59582F) |
+| **Repository** | https://github.com/Turjo101365/agentwallet |
+
+<p align="center">
+  <img src="docs/screens/overview.webp" width="1200" alt="Evidence page: &quot;The AI plans. The owner authorizes. The contract enforces.&quot; with the public contract state">
+</p>
+
+**Contents:** [In 30 seconds](#in-30-seconds) · [How it works](#how-it-works) · [Limitations](#limitations) · [Team](#team) · [Full technical documentation](#full-technical-documentation)
+
+## In 30 seconds
+
+- **The problem.** An AI that only suggests payments is not useful; one holding a private key is not safe.
+- **What we built.** RELAY: 17 typed agent tools, a 14-check deterministic risk engine, owner signatures (EIP-712) or bounded grants, and on-chain enforcement.
+- **How we use AI.** The model reads, plans and drafts. It never decides amounts, never signs, and cannot loosen a limit.
+- **Where it stands.** 12 real Sepolia transactions verified by 26/26 public checks, including 6 refused attacks. Read-only today; never used on mainnet or with real money.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["You ask<br/>plain language"] --> B["AI drafts<br/>17 typed tools"]
+  B --> C["Code checks<br/>14 named rules"]
+  C --> D["You sign<br/>EIP-712 or bounded grant"]
+  D --> E["Contract enforces<br/>caps · allowlist · counters"]
+  E --> F["Receipt verified<br/>indexer + audit chain"]
+```
+
+## Limitations
+
+- Testnet only; the contract has had no external audit.
+- The protected reserve, gas limits and quotas are enforced by the backend, not on-chain.
+- The live site is read-only for payments.
+
+## Team
+
+| Name | Role | GitHub |
+| --- | --- | --- |
+| Samprity Haque | Team member | — |
+| Tanmoy Chowdhury Turjo | Team member | [@Turjo101365](https://github.com/Turjo101365) |
+
+## Licence
+
+Released under the [MIT licence](LICENSE).
+
+## Full technical documentation
+
+The complete original write-up — architecture, API reference, configuration and design notes — is kept below unchanged.
+
+<details>
+<summary><b>Open the full documentation</b></summary>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/relay-white.png">
@@ -1968,3 +2032,9 @@ can explore without any risk of new transactions.
   bounded, not unlimited, and the evidence is on a public testnet, not mainnet.
 - **Team:** the team behind [Turjo101365/AgentWallet](https://github.com/Turjo101365/AgentWallet).
 - **License:** [MIT](LICENSE).
+
+</details>
+
+---
+
+<p align="center"><sub>Part of <a href="https://github.com/Turjo101365">Tanmoy Chowdhury Turjo</a>’s portfolio · <a href="https://turjo-portfolio.onrender.com">turjo-portfolio.onrender.com</a></sub></p>
