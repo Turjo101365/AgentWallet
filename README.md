@@ -225,8 +225,9 @@ GitHub Actions (`.github/workflows/docker-publish.yml`) builds every image from 
 |---|---|---|
 | `<dockerhub-user>/agentwallet-backend` | `backend/Dockerfile` (built from the repo root) | 4000 |
 | `<dockerhub-user>/agentwallet-frontend` | `frontend/Dockerfile` | 5173 |
-| `<dockerhub-user>/agentwallet-rl-engine` | `rl-engine/Dockerfile` | 8000 |
 | `<dockerhub-user>/agentwallet-chain` | `contracts/Dockerfile` (local Hardhat chain only) | 8545 |
+
+The RL engine is not published: its Dockerfile stops the build when the trained checkpoints in `rl-engine/models/` are missing, and those are kept out of git. Build it locally after training with `docker compose build rl-engine`.
 
 The published frontend calls `http://localhost:4000/api`; build it with `--build-arg VITE_API_URL=...` for another address. Keys and database settings are passed at run time; `.env` files are kept out of every image.
 
