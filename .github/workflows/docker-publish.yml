@@ -33,9 +33,6 @@ jobs:
           - image: agentwallet-frontend
             context: frontend
             dockerfile: frontend/Dockerfile
-          - image: agentwallet-rl-engine
-            context: rl-engine
-            dockerfile: rl-engine/Dockerfile
           - image: agentwallet-chain
             context: contracts
             dockerfile: contracts/Dockerfile
