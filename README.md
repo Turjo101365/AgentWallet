@@ -217,6 +217,19 @@ npm run dev:frontend   # terminal 3: console on http://localhost:5173
 
 To act as owner, import Hardhat account #0 (a public test key, local chain only) into a browser wallet. Optional RL advisor: `pip install -r rl-engine/requirements.txt && npm run dev:rl`. All tests: `npm test`.
 
+## Docker images
+
+GitHub Actions (`.github/workflows/docker-publish.yml`) builds every image from `docker-compose.yml` on each push and pushes them to Docker Hub from `main` and from `v*` tags:
+
+| Image | Dockerfile | Port |
+|---|---|---|
+| `<dockerhub-user>/agentwallet-backend` | `backend/Dockerfile` (built from the repo root) | 4000 |
+| `<dockerhub-user>/agentwallet-frontend` | `frontend/Dockerfile` | 5173 |
+| `<dockerhub-user>/agentwallet-rl-engine` | `rl-engine/Dockerfile` | 8000 |
+| `<dockerhub-user>/agentwallet-chain` | `contracts/Dockerfile` (local Hardhat chain only) | 8545 |
+
+The published frontend calls `http://localhost:4000/api`; build it with `--build-arg VITE_API_URL=...` for another address. Keys and database settings are passed at run time; `.env` files are kept out of every image.
+
 ## Deploy
 
 | Part | Service | Notes |
