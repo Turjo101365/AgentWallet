@@ -17,18 +17,9 @@ import { explorerAddress } from '../lib/networks.js';
 import { describeEvent, EVENT_ICON, auditIcon } from '../lib/events.js';
 import { useNetworkMode } from '../components/layout/NetworkMode.jsx';
 import { formatAmount, formatTimeAgo, formatDateTime, truncateAddress, percentOf, humanizeAction } from '../utils/formatters.js';
+import { Icon, Dot } from '../components/overview/marks.jsx';
 
 const EXAMPLES = ['Send 0.0001 ETH to my approved recipient.', 'Show my recent payments.', 'Help me set up an automatic payment.'];
-
-function Icon({ name, className = '' }) {
-  return <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>{name}</span>;
-}
-
-function Dot({ ok }) {
-  return <span aria-hidden="true" className={`inline-block w-2 h-2 rounded-full ${ok ? 'bg-mint-deep' : 'bg-blush-deep'}`} />;
-}
-
-
 
 // ---------------------------------------------------------------------------------------- treasury
 
