@@ -31,7 +31,7 @@
     "test:backend": "cd contracts && npx hardhat compile --quiet && cd ../backend && npm test",
     "test:frontend": "cd frontend && npm test",
     "test:rl": "node rl-engine/scripts/python.js -m unittest discover -s tests -p \"test_*.py\"",
-    "test:e2e": "node --test tests/e2e/",
+    "test:e2e": "node --test tests/e2e/local-chain.e2e.test.js",
     "test": "npm run test:contracts && npm run test:backend && npm run test:frontend && npm run test:rl && npm run test:e2e",
     "train:ppo": "node rl-engine/scripts/python.js -m app.training.train --algo ppo",
     "train:dqn": "node rl-engine/scripts/python.js -m app.training.train --algo dqn"
