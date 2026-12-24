@@ -14,13 +14,14 @@ import { usePolling } from '../hooks/usePolling.js';
 import { get, describeError } from '../lib/api.js';
 import { auditIcon } from '../lib/events.js';
 import { formatAmount, formatTimeAgo, truncateAddress, humanizeAction } from '../utils/formatters.js';
-import { Icon, Dot } from '../components/overview/marks.jsx';
+import { Icon } from '../components/overview/marks.jsx';
 import { StatTile } from '../components/overview/StatTile.jsx';
 import { TreasuryCard } from '../components/overview/TreasuryCard.jsx';
 import { CommandCenter } from '../components/overview/CommandCenter.jsx';
 import { RiskEngine } from '../components/overview/RiskEngine.jsx';
 import { AutonomousOps } from '../components/overview/AutonomousOps.jsx';
 import { RecentTransactions } from '../components/overview/RecentTransactions.jsx';
+import { KillSwitch } from '../components/overview/KillSwitch.jsx';
 
 // ---------------------------------------------------------------------------------------- treasury
 
@@ -33,37 +34,6 @@ import { RecentTransactions } from '../components/overview/RecentTransactions.js
 // ---------------------------------------------------------------------------------------- transactions
 
 // ---------------------------------------------------------------------------------------- rail
-
-function KillSwitch({ state, status, demoStatus }) {
-  const { isDemo, isOwner, judgeSite } = useApp();
-  if (!state) return null;
-  const rows = [
-    ...(isDemo && demoStatus ? [['Demo payment access', demoStatus.executionEnabled, demoStatus.executionEnabled ? demoStatus.session?.executionAllowed ? 'Enabled for this session' : 'Invite required' : 'Paused by admin']] : []),
-    ['Wallet payments', !state.paused, state.paused ? 'Paused' : 'Enabled'],
-    ['Payment submitter', state.executorIsOnChainAgent, state.executorIsOnChainAgent ? 'Authorized' : 'Not authorized'],
-    ['AI assistant', !state.agentPaused?.paused, state.agentPaused?.paused ? 'Paused' : 'Available'],
-    ['Automatic payments', !status?.automation?.paused, status?.automation?.paused ? 'Paused' : judgeSite ? 'Page must stay open' : 'Available'],
-  ];
-  return (
-    <Card tone="blush">
-      <CardHeader eyebrow="Emergency" title="Emergency controls" />
-      <CardContent className="pt-4 space-y-4">
-        <ul className="space-y-2">
-          {rows.map(([label, ok, text]) => (
-            <li key={label} className="flex items-center justify-between gap-3 rounded-2xl bg-white/60 px-4 py-2.5 text-[13px]">
-              <span className="font-semibold">{label}</span>
-              <span className="inline-flex items-center gap-2 font-mono text-[11.5px]"><Dot ok={ok} />{text}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-[12px] text-blush-deep leading-snug">
-          Pause blocks new payments. Emergency stop also removes the AI's permission to submit payments. {isDemo ? 'Only the team admin can stop this shared demo wallet.' : 'Only the wallet owner can change these controls.'}
-        </p>
-        <LinkButton to="/controls" variant="primary" icon="emergency_home" className="w-full">{isOwner ? 'Manage emergency controls' : 'View safety controls'}</LinkButton>
-      </CardContent>
-    </Card>
-  );
-}
 
 function ActivityRail({ log, verify }) {
   return (
