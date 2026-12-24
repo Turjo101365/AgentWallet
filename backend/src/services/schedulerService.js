@@ -6,6 +6,7 @@ import { normalizeAddress, sameAddress } from '../lib/address.js';
 import { parseAmount, formatAmount } from '../lib/units.js';
 import { nowSeconds } from '../lib/time.js';
 import { Mutex } from '../lib/mutex.js';
+import { OPEN_RUN_STATUSES } from '../repositories/autonomy.js';
 import { badRequest, conflict, notFound, unauthorized } from '../lib/errors.js';
 
 // Violations that may clear on their own (fees, balances, daily caps, pauses) are retried with backoff.
@@ -124,7 +125,7 @@ export function createSchedulerService({ config, repos, chain, auth, proposals, 
     if (!task) throw notFound('Task not found');
     let updated;
     if (action === 'pause') updated = await repos.tasks.transition(id, ['ACTIVE'], 'PAUSED', { statusReason: reason || 'Paused by owner' });
-    else if (action === 'resume') updated = await repos.tasks.transition(id, ['PAUSED'], 'ACTIVE', { statusReason: null, consecutiveFailures: 0, nextRunAt: nextOccurrenceFromNow(task) });
+    else if (action === 'resume') updated = await repos.tasks.transition(id, ['PAUSED'], 'ACTIVE', { statusReason: null, consecutiveFailures: 0, nextRunAt: await nextOccurrenceFromNow(task) });
     else if (action === 'cancel') updated = await repos.tasks.transition(id, ['PENDING_AUTHORIZATION', 'ACTIVE', 'PAUSED'], 'CANCELLED', { statusReason: reason || 'Cancelled by owner', nextRunAt: null });
     if (!updated) throw conflict('INVALID_STATE', `Cannot ${action} a task that is ${task.status}`);
     if (action === 'cancel') await closeOpenRuns(updated, 'Task cancelled');
@@ -132,11 +133,13 @@ export function createSchedulerService({ config, repos, chain, auth, proposals, 
     return updated;
   }
 
-  function nextOccurrenceFromNow(task) {
+  async function nextOccurrenceFromNow(task) {
     const now = nowSeconds();
-    if (task.kind === 'CONDITIONAL') return now;
-    const n = firstOccurrence(task.schedule, now);
-    return n === null ? null : n;
+    if (task.kind === 'RECURRING') return firstOccurrence(task.schedule, now);
+    // The single run of the task may be waiting already; a second one would use up the grant under it.
+    const waiting = (await repos.runs.listForTask(task.id)).some((r) => OPEN_RUN_STATUSES.includes(r.status));
+    if (waiting) return null;
+    return task.kind === 'CONDITIONAL' ? now : task.schedule.at;
   }
 
   async function closeOpenRuns(task, reason) {
@@ -362,6 +365,19 @@ export function createSchedulerService({ config, repos, chain, auth, proposals, 
     }
   }
 
+  /** Closes tasks whose last run ended without a payment (refused, missed, failed) or whose grant ran out. */
+  async function closeFinishedTasks() {
+    const now = nowSeconds();
+    for (const task of await repos.tasks.finished()) {
+      const expired = task.validUntil <= now;
+      const paid = task.confirmedRuns > 0;
+      const [lastRun] = await repos.runs.listForTask(task.id, 1);
+      const to = expired && !(paid && task.nextRunAt === null) ? 'EXPIRED' : paid ? 'COMPLETED' : 'FAILED';
+      const statusReason = to === 'EXPIRED' ? 'Grant expired' : to === 'COMPLETED' ? 'All runs completed' : `Not paid: ${lastRun?.errorMessage || 'no run was possible'}`.slice(0, 300);
+      if (await repos.tasks.transition(task.id, [task.status], to, { statusReason, nextRunAt: null })) await audit('scheduler', `TASK_${to}`, task.id, { statusReason });
+    }
+  }
+
   async function sampleGasIfDue() {
     const last = await repos.market.lastGasSampleAt(config.chainId);
     if (last && nowSeconds() - last < config.scheduler.gasSampleSeconds) return false;
@@ -381,6 +397,7 @@ export function createSchedulerService({ config, repos, chain, auth, proposals, 
       await sampleGasIfDue().catch((e) => logger.warn('Gas sampling failed', { error: e.message }));
       await recoverStaleClaims().catch((e) => logger.warn('Claim recovery failed', { error: e.message }));
       for (const run of await repos.runs.listOpen()) await processRun(run).catch((e) => logger.error('Run processing failed', { runId: run.id, error: e.message }));
+      await closeFinishedTasks().catch((e) => logger.warn('Closing finished tasks failed', { error: e.message }));
       const agentPaused = await agentControl.isPaused();
       const automation = await policySettings.automationState();
       if (!agentPaused && !automation.paused) {
