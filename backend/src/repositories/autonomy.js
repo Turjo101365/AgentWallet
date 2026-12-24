@@ -74,6 +74,8 @@ const RUN_FIELDS = {
   status: 'status', attempt: 'attempt', proposalId: 'proposal_id', decision: 'decision', timingAdvice: 'timing_advice',
   errorCode: 'error_code', errorMessage: 'error_message', nextAttemptAt: 'next_attempt_at',
 };
+/** CLAIMED belongs to the scheduler that is working on the run; the others wait for the next tick. */
+export const OPEN_RUN_STATUSES = ['PENDING', 'DEFERRED', 'ESCALATED', 'EXECUTING', 'RETRY_WAIT', 'CLAIMED'];
 const isTime = (c) => c.endsWith('_at') || c === 'lease_until';
 
 function setClause(fields, map, start) {
@@ -172,6 +174,16 @@ export function createAutonomyRepositories(db) {
       );
       return mapTask(rows[0]);
     },
+    /** Tasks that can never run again: nothing scheduled or past their expiry, and no run still open. */
+    async finished() {
+      const { rows } = await db.query(
+        `SELECT t.*, (SELECT count(*) FROM task_runs r WHERE r.task_id = t.id AND r.status = 'CONFIRMED') AS confirmed_runs FROM tasks t
+         WHERE (t.status IN ('PENDING_AUTHORIZATION', 'ACTIVE', 'PAUSED') AND t.valid_until <= now() OR t.status = 'ACTIVE' AND t.next_run_at IS NULL)
+           AND NOT EXISTS (SELECT 1 FROM task_runs r WHERE r.task_id = t.id AND r.status = ANY($1))`,
+        [OPEN_RUN_STATUSES],
+      );
+      return rows.map((r) => ({ ...mapTask(r), confirmedRuns: Number(r.confirmed_runs) }));
+    },
     async committedOutflows() {
       const { rows } = await db.query(`SELECT * FROM tasks WHERE status IN ('ACTIVE', 'PENDING_AUTHORIZATION')`);
       return rows.map(mapTask);
@@ -222,7 +234,7 @@ export function createAutonomyRepositories(db) {
       return rows.map(mapRun);
     },
     async listOpen() {
-      const { rows } = await db.query(`SELECT * FROM task_runs WHERE status IN ('PENDING', 'DEFERRED', 'ESCALATED', 'EXECUTING', 'RETRY_WAIT') ORDER BY created_at`);
+      const { rows } = await db.query(`SELECT * FROM task_runs WHERE status = ANY($1) AND status <> 'CLAIMED' ORDER BY created_at`, [OPEN_RUN_STATUSES]);
       return rows.map(mapRun);
     },
     async findById(id) {

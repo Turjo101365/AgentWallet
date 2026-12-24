@@ -281,6 +281,58 @@ describe('autonomous scheduler on a real local chain', () => {
     await ctx.container.close();
   });
 
+  test('a task whose only payment the owner refused is closed and no longer counts as an upcoming outflow', async () => {
+    const ctx = await setup();
+    const task = (await createTask(ctx, { amount: '0.003' }).expect(201)).body.data; // above the auto-approval limit
+    assert.equal((await authorize(ctx, task)).status, 200);
+    await sleep(1200);
+    await pump(ctx, 2, 50);
+    const { proposalId } = (await getTask(ctx, task.id)).runs[0];
+    await request(ctx.app).post(`/api/proposals/${proposalId}/reject`).set(bearer(ctx.token)).set('Idempotency-Key', idemKey()).send({ reason: 'Not this month' }).expect(200);
+    await pump(ctx, 2, 50);
+    const t = await getTask(ctx, task.id);
+    assert.equal(t.runs[0].status, 'SKIPPED');
+    assert.equal(t.status, 'FAILED');
+    assert.match(t.statusReason, /^Not paid: .*Not this month/);
+    assert.equal((await ctx.container.repos.tasks.committedOutflows()).length, 0);
+    await ctx.container.close();
+  });
+
+  test('tasks that were never authorized or are paused expire with their grant', async () => {
+    const ctx = await setup();
+    const later = { validUntil: now() + 3, schedule: { type: 'once', at: now() + 3600 } };
+    const unsigned = (await createTask(ctx, later).expect(201)).body.data;
+    const paused = (await createTask(ctx, later).expect(201)).body.data;
+    assert.equal((await authorize(ctx, paused)).status, 200);
+    await request(ctx.app).post(`/api/tasks/${paused.id}/pause`).set(bearer(ctx.token)).send({}).expect(200);
+    await ctx.container.scheduler.tick();
+    assert.equal((await getTask(ctx, paused.id)).status, 'PAUSED');
+    await sleep(3200);
+    await ctx.container.scheduler.tick();
+    for (const { id } of [unsigned, paused]) assert.equal((await getTask(ctx, id)).status, 'EXPIRED');
+    await ctx.container.close();
+  });
+
+  test('pausing and resuming a conditional task whose payment waits for the owner does not start a second one', async () => {
+    const ctx = await setup({ CONDITION_CHECK_SECONDS: '1' });
+    const task = (await createTask(ctx, { amount: '0.003', condition: { type: 'gas_below_gwei', gwei: '10000' } }).expect(201)).body.data;
+    assert.equal((await authorize(ctx, task)).status, 200);
+    await sleep(1200);
+    await pump(ctx, 2, 50);
+    assert.equal((await getTask(ctx, task.id)).runs[0].status, 'ESCALATED');
+    for (const action of ['pause', 'resume']) await request(ctx.app).post(`/api/tasks/${task.id}/${action}`).set(bearer(ctx.token)).send({}).expect(200);
+    await sleep(1100);
+    await pump(ctx, 2, 50);
+    let t = await getTask(ctx, task.id);
+    assert.deepEqual([t.status, t.runs.length], ['ACTIVE', 1]);
+    const p = (await request(ctx.app).get(`/api/proposals/${t.runs[0].proposalId}`).set(bearer(ctx.token))).body.data;
+    await request(ctx.app).post(`/api/proposals/${p.id}/approve`).set(bearer(ctx.token)).set('Idempotency-Key', idemKey()).send({ signature: await signApproval(fx.owner, p) }).expect(200);
+    await pump(ctx, 3);
+    t = await getTask(ctx, task.id);
+    assert.deepEqual([t.status, t.runs[0].status], ['COMPLETED', 'CONFIRMED']);
+    await ctx.container.close();
+  });
+
   test('conditional trigger: waits while gas is above the threshold, runs once it is met', async () => {
     const ctx = await setup({ CONDITION_CHECK_SECONDS: '1' });
     await allowAuto(ctx, ethers.parseEther('0.005'));
