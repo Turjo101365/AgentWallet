@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/ui/Card.jsx';
-import { Alert } from '../components/ui/Alert.jsx';
-import { Button, LinkButton } from '../components/ui/Button.jsx';
+import { LinkButton } from '../components/ui/Button.jsx';
 import { ProposalCard } from '../components/proposals/ProposalCard.jsx';
 import { StatusBadge } from '../components/proposals/StatusBadge.jsx';
 import { useApp } from '../app/providers.jsx';
@@ -10,7 +9,7 @@ import {
   useWalletState, useProposals, useRecipients, useAgentStatus, useTransactions, useAuditLog, useAuditVerify, useTasks, usePolicy, labelFor,
 } from '../hooks/useData.js';
 import { usePolling } from '../hooks/usePolling.js';
-import { get, describeError } from '../lib/api.js';
+import { get } from '../lib/api.js';
 import { formatAmount } from '../utils/formatters.js';
 import { StatTile } from '../components/overview/StatTile.jsx';
 import { TreasuryCard } from '../components/overview/TreasuryCard.jsx';
@@ -20,6 +19,7 @@ import { AutonomousOps } from '../components/overview/AutonomousOps.jsx';
 import { RecentTransactions } from '../components/overview/RecentTransactions.jsx';
 import { KillSwitch } from '../components/overview/KillSwitch.jsx';
 import { ActivityRail } from '../components/overview/ActivityRail.jsx';
+import { LoadNotice } from '../components/overview/LoadNotice.jsx';
 
 // ---------------------------------------------------------------------------------------- treasury
 
@@ -75,6 +75,3 @@ export function Overview() {
   </div>;
 }
 
-function LoadNotice({ message, error, retry }) {
-  return <Alert variant="warning" title={message}><div className="flex flex-wrap gap-3 items-center"><span>The service may be waking up. Try again in a moment.</span><Button size="sm" variant="secondary" onClick={retry}>Try again</Button></div><details className="mt-3 text-xs"><summary className="cursor-pointer">Technical details</summary>{describeError(error)}</details></Alert>;
-}
