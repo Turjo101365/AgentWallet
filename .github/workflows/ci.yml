@@ -1,0 +1,62 @@
+# Contracts, API, web app and RL engine tests. Everything runs on a local Hardhat chain and an
+# in-process PostgreSQL (PGlite): no keys, testnets or external services.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts-and-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            contracts/package-lock.json
+            backend/package-lock.json
+      - run: npm ci --prefix contracts
+      - run: npm ci --prefix backend
+      - run: npm run test:contracts
+      - run: npm run test:backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm run test:frontend
+      - run: npm run build --prefix frontend
+        env:
+          VITE_API_URL: http://localhost:4000/api
+
+  rl-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: rl-engine/requirements.txt
+      - run: pip install -r rl-engine/requirements.txt
+      - run: python -m unittest discover -s tests -p "test_*.py"
+        working-directory: rl-engine
